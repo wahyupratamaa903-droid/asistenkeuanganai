@@ -53,10 +53,76 @@
 
   function detectWalletFromText(text, fallback) {
     const s = String(text || '').toLowerCase();
-    if (/\b(dana|gopay|ovo|shopeepay|linkaja|qris|e-wallet|ewallet)\b/.test(s)) return 'E-Wallet';
-    if (/\b(bank|bca|bri|bni|mandiri|bsi|jago|seabank|blu|debit|rekening|atm|m-banking|mbanking|va)\b/.test(s)) return 'Bank';
-    if (/\b(tunai|cash|dompet)\b/.test(s)) return 'Tunai';
-    return fallback || activeWallet || 'Tunai';
+    if (/(?:^|[^a-z])(?:di\s*)?(dana|gopay|ovo|shopeepay|linkaja|qris|e-wallet|ewallet)(?:[^a-z]|$)/.test(s)) return 'E-Wallet';
+    if (/(?:^|[^a-z])(?:di\s*)?(bank|bca|bri|bni|mandiri|bsi|jago|seabank|blu|debit|rekening|atm|m-banking|mbanking|va)(?:[^a-z]|$)/.test(s)) return 'Bank';
+    if (/(?:^|[^a-z])(?:di\s*)?(tunai|cash|dompet)(?:[^a-z]|$)/.test(s)) return 'Tunai';
+    return fallback;
+  }
+
+  function parseWalletBalanceCommand(rawText) {
+    const lower = String(rawText || '').toLowerCase().trim();
+    if (!/\b(saldo|uang|kas|modal)\b/.test(lower)) return null;
+    if (/\b(beli|bayar|jajan|belanja|keluar|tarik|top\s*up|topup|transfer|kirim)\b/.test(lower)) return null;
+
+    const targetWallet = detectWalletFromText(lower, null);
+    if (!targetWallet) return null;
+
+    const hasZero = /\b(0|nol|kosong)\b/.test(lower);
+    const nom = typeof extractNominalFromText === 'function' ? extractNominalFromText(rawText) : 0;
+    if (!hasZero && (!nom || nom <= 0)) return null;
+
+    return {
+      wallet: targetWallet,
+      targetBalance: hasZero && nom <= 0 ? 0 : Math.round(nom)
+    };
+  }
+
+  function setSingleWalletExactBalance(walletName, targetNominal) {
+    const target = Math.max(0, Math.round(parseFloat(targetNominal) || 0));
+    const wName = walletName || activeWallet || 'Tunai';
+
+    // Hapus catatan penyesuaian saldo sebelumnya khusus untuk dompet ini
+    window.transactions = (window.transactions || []).filter(t => {
+      const d = String(t.description || '').toLowerCase();
+      const tWallet = t.wallet || 'Tunai';
+      const isAdj = t.isWalletAdjustment || /(saldo\s+awal|penyesuaian\s+saldo)/i.test(d);
+      if (isAdj && tWallet === wName) return false;
+      return true;
+    });
+
+    const currentBal = computeWalletBalances()[wName] || 0;
+    const diff = target - currentBal;
+    const now = Date.now();
+    const dateStr = new Date(now).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+
+    if (diff > 0) {
+      window.transactions.push({
+        id: now,
+        timestamp: now,
+        date: dateStr,
+        description: `Saldo Awal ${wName}`,
+        type: 'income',
+        category: 'Gaji & Pendapatan',
+        nominal: diff,
+        wallet: wName,
+        isWalletAdjustment: true
+      });
+    } else if (diff < 0) {
+      window.transactions.unshift({
+        id: now,
+        timestamp: now,
+        date: dateStr,
+        description: `Penyesuaian Saldo ${wName}`,
+        type: 'expense',
+        category: 'Lainnya',
+        nominal: Math.abs(diff),
+        wallet: wName,
+        isWalletAdjustment: true
+      });
+    }
+
+    if (typeof saveCloudData === 'function') saveCloudData();
+    if (typeof renderAll === 'function') renderAll();
   }
 
   function parseInternalTransfer(rawText) {
@@ -64,58 +130,27 @@
     const nom = typeof extractNominalFromText === 'function' ? extractNominalFromText(rawText) : 0;
     if (!nom || nom <= 0) return null;
 
-    // 1. Tarik tunai ATM / Bank -> Tunai
     if (/\b(tarik\s*tunai|ambil\s*tunai|tarik\s*atm|ambil\s*uang\s*di\s*atm)\b/.test(lower)) {
-      return {
-        isTransfer: true,
-        fromWallet: 'Bank',
-        toWallet: 'Tunai',
-        nominal: nom,
-        description: 'Tarik Tunai ATM'
-      };
+      return { isTransfer: true, fromWallet: 'Bank', toWallet: 'Tunai', nominal: nom, description: 'Tarik Tunai ATM' };
     }
-
-    // 2. Setor tunai Tunai -> Bank
     if (/\b(setor\s*tunai|nabung\s*ke\s*bank|setor\s*ke\s*rekening)\b/.test(lower)) {
-      return {
-        isTransfer: true,
-        fromWallet: 'Tunai',
-        toWallet: 'Bank',
-        nominal: nom,
-        description: 'Setor Tunai ke Bank'
-      };
+      return { isTransfer: true, fromWallet: 'Tunai', toWallet: 'Bank', nominal: nom, description: 'Setor Tunai ke Bank' };
     }
-
-    // 3. Top up E-Wallet (default dari Bank, kecuali disebut dari tunai/cash)
-    if (/\b(top\s*up|topup|isi\s*saldo)\b/.test(lower) && /\b(dana|gopay|ovo|shopeepay|linkaja|e-wallet|ewallet)\b/.test(lower)) {
+    if (/\b(top\s*up|topup|isi\s*saldo)\b/.test(lower) && /(?:dana|gopay|ovo|shopeepay|linkaja|e-wallet|ewallet)/.test(lower)) {
       const fromW = /\b(tunai|cash)\b/.test(lower) ? 'Tunai' : 'Bank';
-      const ewMatch = lower.match(/\b(dana|gopay|ovo|shopeepay|linkaja)\b/i);
+      const ewMatch = lower.match(/(dana|gopay|ovo|shopeepay|linkaja)/i);
       const ewName = ewMatch ? ewMatch[1].toUpperCase() : 'E-Wallet';
-      return {
-        isTransfer: true,
-        fromWallet: fromW,
-        toWallet: 'E-Wallet',
-        nominal: nom,
-        description: `Top Up ${ewName}`
-      };
+      return { isTransfer: true, fromWallet: fromW, toWallet: 'E-Wallet', nominal: nom, description: `Top Up ${ewName}` };
     }
 
-    // 4. Pindah saldo eksplisit: "pindah saldo dari X ke Y"
     const moveMatch = lower.match(/\b(?:pindah|transfer\s*antar|geser)\b.*?\bdari\s+(tunai|cash|bank|e-wallet|ewallet|dana|gopay|ovo)\s+ke\s+(tunai|cash|bank|e-wallet|ewallet|dana|gopay|ovo)\b/);
     if (moveMatch) {
       const fromW = detectWalletFromText(moveMatch[1], 'Bank');
       const toW = detectWalletFromText(moveMatch[2], 'Tunai');
       if (fromW !== toW) {
-        return {
-          isTransfer: true,
-          fromWallet: fromW,
-          toWallet: toW,
-          nominal: nom,
-          description: `Mutasi ${fromW} → ${toW}`
-        };
+        return { isTransfer: true, fromWallet: fromW, toWallet: toW, nominal: nom, description: `Mutasi ${fromW} → ${toW}` };
       }
     }
-
     return null;
   }
 
@@ -238,7 +273,15 @@
   window.addEventListener('DOMContentLoaded', () => {
     injectWalletStyles();
 
-    // 1. Pastikan getCurrentTotalBalance mengabaikan mutasi internal
+    // Kaitkan Edit Saldo manual agar mengatur saldo dompet yang sedang aktif (●)
+    if (typeof window.setExactCashBalance === 'function' && !window.setExactCashBalance.__m12) {
+      const wrappedSetBalance = function(targetNominal) {
+        setSingleWalletExactBalance(activeWallet, targetNominal);
+      };
+      wrappedSetBalance.__m12 = true;
+      window.setExactCashBalance = wrappedSetBalance;
+    }
+
     if (typeof window.getCurrentTotalBalance === 'function' && !window.getCurrentTotalBalance.__m12) {
       const wrappedTotal = function() {
         let inc = 0, exp = 0;
@@ -253,7 +296,6 @@
       window.getCurrentTotalBalance = wrappedTotal;
     }
 
-    // 2. Pastikan recordTransaction otomatis mendeteksi dompet sumber
     if (typeof window.recordTransaction === 'function' && !window.recordTransaction.__m12) {
       const origRecord = window.recordTransaction;
       const wrappedRecord = function(item) {
@@ -266,7 +308,6 @@
       window.recordTransaction = wrappedRecord;
     }
 
-    // 3. Tangkap perintah transfer internal sebelum parser pengeluaran
     if (typeof window.handleUserInput === 'function' && !window.handleUserInput.__m12) {
       const origInput = window.handleUserInput;
       const wrappedInput = async function(e) {
@@ -275,6 +316,24 @@
         const text = inputEl ? inputEl.value.trim() : '';
         if (!text) return;
 
+        // 1. Cek perintah atur saldo spesifik per dompet (misal: "uang dibank 7 juta", "saldo dana 500rb")
+        const walletBalCmd = parseWalletBalanceCommand(text);
+        if (walletBalCmd) {
+          appendChatMessage('user', text);
+          inputEl.value = '';
+          activeWallet = walletBalCmd.wallet;
+          localStorage.setItem('finai_active_wallet', activeWallet);
+          setSingleWalletExactBalance(walletBalCmd.wallet, walletBalCmd.targetBalance);
+          const totalAll = typeof getCurrentTotalBalance === 'function' ? getCurrentTotalBalance() : walletBalCmd.targetBalance;
+          appendChatMessage('assistant',
+            `✅ **Saldo ${walletBalCmd.wallet} Diatur!**\n` +
+            `• **Saldo ${walletBalCmd.wallet}:** Rp ${walletBalCmd.targetBalance.toLocaleString('id-ID')}\n` +
+            `• **Total Semua Dompet:** Rp ${totalAll.toLocaleString('id-ID')}`
+          );
+          return;
+        }
+
+        // 2. Cek perintah mutasi / transfer antar-dompet
         const transfer = parseInternalTransfer(text);
         if (transfer) {
           appendChatMessage('user', text);
@@ -298,7 +357,6 @@
           return;
         }
 
-        // Simpan konteks teks mentah sementara agar dompet dari kata kunci kalimat ikut terbaca
         const prevActive = activeWallet;
         const detectedFromSentence = detectWalletFromText(text, null);
         if (detectedFromSentence) activeWallet = detectedFromSentence;
@@ -312,7 +370,6 @@
       window.handleUserInput = wrappedInput;
     }
 
-    // 4. Sinkronkan angka Summary & Render 3 Kantong Dompet
     if (typeof window.renderSummary === 'function' && !window.renderSummary.__m12) {
       const origRenderSummary = window.renderSummary;
       const wrappedSummary = function() {
@@ -347,7 +404,6 @@
       window.renderSummary = wrappedSummary;
     }
 
-    // 5. Tambahkan label dompet pada tabel Riwayat
     if (typeof window.renderHistoryTable === 'function' && !window.renderHistoryTable.__m12) {
       const origHistory = window.renderHistoryTable;
       const wrappedHistory = function() {
@@ -358,7 +414,6 @@
       window.renderHistoryTable = wrappedHistory;
     }
 
-    // Daftarkan info di launcher Alat AI
     window.FinAIModules = window.FinAIModules || {};
     window.FinAIModules['m12-wallet'] = {
       id: 'm12-wallet',
@@ -375,7 +430,7 @@
               • 📱 <b>E-Wallet:</b> Rp ${(b['E-Wallet'] || 0).toLocaleString('id-ID')}
             </div>
             <div style="margin-top:8px;padding-top:8px;border-top:1px solid #1e293b;font-size:10.5px;color:#94a3b8;">
-              Tip: Ketik <i>"tarik tunai 300rb"</i> atau <i>"top up DANA 100rb"</i> untuk memindahkan saldo antar-dompet tanpa menambah angka pengeluaran.
+              Tip: Ketik <i>"uang dibank 7 juta"</i>, <i>"saldo dana 500rb"</i>, atau <i>"tarik tunai 300rb"</i>.
             </div>
           </div>
         `;
