@@ -16,16 +16,16 @@ window.monthlyBudget = 2000000;
 window.currentAuthUser = null;
 
 function getSavedSessionUser() {
+  if (localStorage.getItem('finai_logged_out') === 'true') return null;
   try {
     const raw = localStorage.getItem('finai_saved_user');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && parsed.uid) return parsed;
     }
-    // Cek juga jika ada data cloud_<uid> dari login sebelumnya
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith('cloud_') && k !== 'cloud_undefined') {
+      if (k && k.startsWith('cloud_') && k !== 'cloud_undefined' && k !== 'cloud_offline') {
         const uid = k.replace('cloud_', '');
         return { uid: uid, displayName: 'Pengguna FinAI', email: '' };
       }
@@ -34,8 +34,15 @@ function getSavedSessionUser() {
   return null;
 }
 
-// Jalankan seketika saat refresh agar tetap di dalam menu utama
+// Jalankan seketika saat refresh agar tetap di dalam menu utama jika belum logout
 (function keepUserInsideOnRefresh() {
+  if (localStorage.getItem('finai_logged_out') === 'true') {
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('login-screen')?.classList.remove('hidden');
+      document.getElementById('main-app')?.classList.add('hidden');
+    });
+    return;
+  }
   const savedUser = getSavedSessionUser();
   if (savedUser) {
     window.currentAuthUser = savedUser;
@@ -57,6 +64,7 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
 
 auth.onAuthStateChanged((user) => {
   if (user) {
+    localStorage.removeItem('finai_logged_out');
     const cleanUser = {
       uid: user.uid,
       displayName: user.displayName || 'Pengguna',
@@ -67,7 +75,6 @@ auth.onAuthStateChanged((user) => {
     updateUserUI(cleanUser);
     loadCloudData(cleanUser.uid);
   } else {
-    // Jika refresh membuat Firebase kehilangan token sesaat, JANGAN keluarkan user ke halaman login
     const savedUser = getSavedSessionUser();
     if (savedUser) {
       window.currentAuthUser = savedUser;
@@ -75,7 +82,7 @@ auth.onAuthStateChanged((user) => {
       loadCloudData(savedUser.uid);
       return;
     }
-    if (localStorage.getItem('finai_offline') === 'true') {
+    if (localStorage.getItem('finai_logged_out') !== 'true' && localStorage.getItem('finai_offline') === 'true') {
       const offlineUser = { uid: 'offline', displayName: 'Mode Lokal', email: 'Offline' };
       window.currentAuthUser = offlineUser;
       updateUserUI(offlineUser);
@@ -88,6 +95,12 @@ auth.onAuthStateChanged((user) => {
 });
 
 function loginWithGoogle() {
+  localStorage.removeItem('finai_logged_out');
+  const overlay = document.getElementById('login-overlay');
+  if (overlay) {
+    overlay.classList.remove('hidden');
+    overlay.classList.add('flex');
+  }
   const provider = new firebase.auth.GoogleAuthProvider();
   auth.signInWithPopup(provider).then((res) => {
     if (res && res.user) {
@@ -102,12 +115,17 @@ function loginWithGoogle() {
       loadCloudData(cleanUser.uid);
     }
   }).catch(err => {
+    if (overlay) {
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
     if (err.code === 'auth/popup-blocked') auth.signInWithRedirect(provider);
-    else alert(err.message);
+    else if (err.code !== 'auth/popup-closed-by-user') alert(err.message);
   });
 }
 
 function continueOffline() {
+  localStorage.removeItem('finai_logged_out');
   localStorage.setItem('finai_offline', 'true');
   const offlineUser = { uid: 'offline', displayName: 'Mode Lokal', email: 'Offline' };
   localStorage.setItem('finai_saved_user', JSON.stringify(offlineUser));
@@ -118,8 +136,10 @@ function continueOffline() {
 
 function logoutGoogle() {
   if (confirm('Yakin ingin keluar dari akun?')) {
+    localStorage.setItem('finai_logged_out', 'true');
     localStorage.removeItem('finai_offline');
     localStorage.removeItem('finai_saved_user');
+    window.currentAuthUser = null;
     auth.signOut().finally(() => window.location.reload());
   }
 }
@@ -131,12 +151,19 @@ function updateUserUI(user) {
     displayName: user.displayName || 'Pengguna',
     email: user.email || ''
   }));
+  const overlay = document.getElementById('login-overlay');
+  if (overlay) {
+    overlay.classList.add('hidden');
+    overlay.classList.remove('flex');
+  }
   document.getElementById('login-screen')?.classList.add('hidden');
   document.getElementById('main-app')?.classList.remove('hidden');
   const nameEl = document.getElementById('user-display-name');
   const emailEl = document.getElementById('user-display-email');
-  if (nameEl && user.displayName) nameEl.textContent = user.displayName;
-  if (emailEl && user.email) emailEl.textContent = user.email;
+  const initEl = document.getElementById('user-initial');
+  if (nameEl) nameEl.textContent = user.displayName || 'Pengguna';
+  if (emailEl) emailEl.textContent = user.email || (user.uid === 'offline' ? 'Mode Lokal' : 'Akun Terhubung');
+  if (initEl && user.displayName) initEl.textContent = user.displayName.trim().charAt(0).toUpperCase();
 }
 
 // Perbaiki otomatis semua transaksi "Saldo cash..." yang tadinya minus (expense) menjadi positif (income)
@@ -159,10 +186,12 @@ function fixNegativeBalanceBug(list) {
 }
 
 async function loadCloudData(uid) {
+  let localUpdatedAt = 0;
   const saved = localStorage.getItem(`cloud_${uid}`);
   if (saved) {
     try {
       const p = JSON.parse(saved);
+      localUpdatedAt = Number(p.updatedAt) || 0;
       const res = fixNegativeBalanceBug(p.transactions || []);
       window.transactions = res.list;
       window.monthlyBudget = p.monthlyBudget || 2000000;
@@ -192,36 +221,32 @@ async function loadCloudData(uid) {
       const doc = await db.collection('users').doc(uid).get();
       if (doc.exists) {
         const data = doc.data();
-        let shouldRerender = false;
+        const cloudUpdatedAt = Number(data.updatedAt) || 0;
+        const cloudHasTransactions = Array.isArray(data.transactions) && data.transactions.length > 0;
+        const isLocalEmpty = !window.transactions || window.transactions.length === 0;
+        const isCloudNewer = cloudUpdatedAt > localUpdatedAt && cloudHasTransactions;
 
-        if (Array.isArray(data.transactions) && window.transactions.length === 0 && data.transactions.length > 0) {
+        if (isLocalEmpty && cloudHasTransactions || isCloudNewer) {
           const res = fixNegativeBalanceBug(data.transactions);
           window.transactions = res.list;
-          window.monthlyBudget = data.monthlyBudget || 2000000;
-          shouldRerender = true;
-        }
-        if (Array.isArray(data.goals) && (!window.goals || window.goals.length === 0) && data.goals.length > 0) {
-          window.goals = data.goals;
-          localStorage.setItem('finai_goals_v1', JSON.stringify(data.goals));
-          shouldRerender = true;
-        }
-        const localPort = JSON.parse(localStorage.getItem('finai_portfolio_v1') || '[]');
-        if (Array.isArray(data.portfolio) && localPort.length === 0 && data.portfolio.length > 0) {
-          localStorage.setItem('finai_portfolio_v1', JSON.stringify(data.portfolio));
-          shouldRerender = true;
-        }
-        if (data.activeWallet && !localStorage.getItem('finai_active_wallet')) {
-          localStorage.setItem('finai_active_wallet', data.activeWallet);
-          shouldRerender = true;
-        }
-        if (data.paydayDate && !localStorage.getItem('finai_payday_date')) {
-          localStorage.setItem('finai_payday_date', String(data.paydayDate));
-          shouldRerender = true;
-        }
-
-        if (shouldRerender) {
-          saveCloudData();
+          window.monthlyBudget = data.monthlyBudget || window.monthlyBudget || 2000000;
+          if (Array.isArray(data.goals)) {
+            window.goals = data.goals;
+            localStorage.setItem('finai_goals_v1', JSON.stringify(data.goals));
+          }
+          if (Array.isArray(data.portfolio)) {
+            localStorage.setItem('finai_portfolio_v1', JSON.stringify(data.portfolio));
+          }
+          if (data.activeWallet) {
+            localStorage.setItem('finai_active_wallet', data.activeWallet);
+          }
+          if (data.paydayDate) {
+            localStorage.setItem('finai_payday_date', String(data.paydayDate));
+          }
+          localStorage.setItem(`cloud_${uid}`, JSON.stringify(Object.assign({}, data, { transactions: res.list })));
           if (typeof renderAll === 'function') renderAll();
+        } else if (localUpdatedAt > cloudUpdatedAt && !isLocalEmpty) {
+          saveCloudData();
         }
       }
     } catch (e) {}
