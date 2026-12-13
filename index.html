@@ -14,7 +14,6 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
@@ -67,10 +66,10 @@
     </div>
   </div>
 
-  <!-- DASHBOARD UTAMA (MODERN BENTO + BOTTOM DOCK) -->
+  <!-- DASHBOARD UTAMA -->
   <div id="main-app" class="hidden min-h-screen flex flex-col w-full max-w-2xl mx-auto px-3 pt-3 pb-24 space-y-3">
 
-    <!-- TOP BAR RINGKAS (TANPA BINGKAI KAKU) -->
+    <!-- TOP BAR RINGKAS -->
     <div class="flex items-center justify-between px-1">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-cyan-500/15 text-emerald-300 flex items-center justify-center font-black overflow-hidden border border-emerald-500/30 shadow-md flex-shrink-0">
@@ -86,8 +85,8 @@
       </div>
 
       <div class="flex items-center gap-1.5 flex-shrink-0">
-        <button type="button" onclick="openFinaiModules()" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-2.5 py-1.5 rounded-xl text-emerald-300 font-bold text-[10px] flex items-center gap-1.5 transition">
-          <i class="fas fa-wand-magic-sparkles"></i> <span>13 AI</span>
+        <button type="button" onclick="document.getElementById('receipt-file-input').click()" class="bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 px-2.5 py-1.5 rounded-xl text-cyan-300 font-bold text-[10px] flex items-center gap-1.5 transition" title="Foto Struk Cepat">
+          <i class="fas fa-camera"></i> <span>Scan</span>
         </button>
         <button onclick="logoutGoogle()" class="bg-slate-900/90 hover:bg-rose-950/70 border border-slate-800 hover:border-rose-800/70 w-8 h-8 rounded-xl text-slate-400 hover:text-rose-300 flex items-center justify-center transition" title="Keluar">
           <i class="fas fa-arrow-right-from-bracket text-[11px]"></i>
@@ -97,7 +96,6 @@
 
     <!-- HERO WALLET CARD & BENTO METRICS -->
     <div id="finai-hero-card" class="rounded-3xl p-4 space-y-3.5 relative overflow-hidden">
-      <!-- Baris Atas: Label Saldo & Filter Periode Segmented -->
       <div class="flex items-center justify-between gap-2">
         <span class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-300/90 flex items-center gap-1.5">
           <i class="fas fa-wallet text-emerald-400"></i> Total Saldo Cash
@@ -110,13 +108,11 @@
         </div>
       </div>
 
-      <!-- Baris Utama: Nominal Besar + Tombol Aksi Ringkas Sejajar -->
       <div id="stat-balance-row" class="flex items-center justify-between gap-2 flex-wrap">
         <span id="stat-balance" class="text-2xl sm:text-3xl font-black text-white tracking-tight">Rp 0</span>
         <div id="finai-balance-actions" class="flex items-center gap-1.5"></div>
       </div>
 
-      <!-- Progress Bar Kesehatan Arus Kas -->
       <div>
         <div id="finai-health-wrap"><div id="finai-health-bar"></div></div>
         <div class="flex items-center justify-between text-[10px] text-slate-400 mt-1.5">
@@ -125,7 +121,6 @@
         </div>
       </div>
 
-      <!-- Bento Sub-Cards: Pemasukan & Pengeluaran -->
       <div class="grid grid-cols-2 gap-2 pt-0.5">
         <div class="finai-metric-card flex items-center justify-between">
           <div>
@@ -148,7 +143,7 @@
       </div>
     </div>
 
-    <!-- TAB 1: CATAT (INPUT SUARA, STRUK FISIK, & RESI DIGITAL) -->
+    <!-- TAB 1: CATAT -->
     <section id="tab-chat" class="flex-1 flex flex-col justify-between space-y-2.5">
       <div id="chat-box" class="flex-1 bg-slate-900/55 backdrop-blur-md border border-slate-800/80 rounded-3xl p-3.5 space-y-3 overflow-y-auto min-h-[210px] max-h-[42vh]">
         <div class="flex items-start gap-2.5">
@@ -166,7 +161,6 @@
       </div>
 
       <div class="space-y-2">
-        <!-- Quick Chips Bar (Bebas dari tombol mengambang) -->
         <div id="finai-quick-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
 
         <input type="file" id="receipt-file-input" accept="image/*" capture="environment" class="hidden" onchange="handleReceiptUpload(event, 'physical')">
@@ -190,13 +184,26 @@
       </div>
     </section>
 
-    <!-- TAB 2: ANALISIS -->
+    <!-- TAB 2: ANALISIS (GRAFIK + BUDGET 50/30/20 + DETEKSI ANOMALI + AI ADVISOR) -->
     <section id="tab-charts" class="hidden flex-1 space-y-3">
+      <!-- Ringkasan Otomatis 50/30/20 & Anomali -->
+      <div class="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-3xl p-4 shadow-xl space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-xs text-slate-200 uppercase tracking-wider flex items-center gap-2">
+            <i class="fas fa-scale-balanced text-cyan-400"></i> Kontrol Budget 50/30/20
+          </h2>
+          <span class="text-[10px] text-slate-400">Otomatis</span>
+        </div>
+        <div id="smart-budget-box" class="space-y-2 text-[11px]"></div>
+        <div id="smart-anomaly-box" class="hidden rounded-2xl p-2.5 text-[11px] bg-amber-950/40 border border-amber-500/35 text-amber-200"></div>
+      </div>
+
+      <!-- Grafik Kategori -->
       <div class="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-3xl p-4 shadow-xl">
         <h2 class="font-bold text-xs text-slate-200 uppercase tracking-wider mb-3 flex items-center gap-2">
           <i class="fas fa-chart-pie text-emerald-400"></i> Distribusi Pengeluaran
         </h2>
-        <div class="w-full h-[220px] relative flex items-center justify-center">
+        <div class="w-full h-[210px] relative flex items-center justify-center">
           <canvas id="categoryChart"></canvas>
         </div>
         <div id="chart-empty-msg" class="text-center text-slate-500 py-6 text-xs hidden">
@@ -204,6 +211,7 @@
         </div>
       </div>
 
+      <!-- AI Advisor -->
       <div class="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-3xl p-4 shadow-xl space-y-2.5">
         <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
           <h3 class="font-bold text-xs text-slate-200 flex items-center gap-2">
@@ -219,7 +227,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: IMPIAN (SINKING FUND PRESISI) -->
+    <!-- TAB 3: IMPIAN -->
     <section id="tab-goals" class="hidden flex-1 space-y-3">
       <div class="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-3xl p-4 shadow-xl flex items-center justify-between">
         <div>
@@ -292,7 +300,7 @@
       </button>
       <button type="button" onclick="openFinaiModules()" id="dock-btn-modules" class="py-2 font-extrabold rounded-xl text-[10px] text-slate-950 bg-gradient-to-tr from-emerald-400 to-teal-300 shadow-lg flex flex-col items-center justify-center gap-0.5">
         <i class="fas fa-cubes text-xs"></i>
-        <span>Modul AI</span>
+        <span>Alat AI</span>
       </button>
       <button onclick="switchTab('goals')" id="tab-btn-goals" class="py-2 font-bold rounded-xl text-[11px] text-slate-400 bg-slate-950 border border-slate-800 transition flex items-center justify-center gap-1">
         <i class="fas fa-bullseye"></i> Impian
@@ -336,25 +344,97 @@
     </div>
   </div>
 
+  <!-- MODAL: EDIT TRANSAKSI (PENGGANTI PROMPT BROWSER) -->
+  <div id="edit-trx-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-3 z-50">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-3xl p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 class="font-bold text-xs text-slate-100 flex items-center gap-1.5">
+          <i class="fas fa-pen-to-square text-emerald-400"></i> Edit Transaksi
+        </h3>
+        <button type="button" onclick="closeEditTrxModal()" class="text-slate-400 hover:text-slate-100"><i class="fas fa-times"></i></button>
+      </div>
+      <form onsubmit="saveEditedTransaction(event)" class="space-y-2.5">
+        <input type="hidden" id="edit-trx-id">
+        <div>
+          <label class="text-[10px] text-slate-400 block mb-1">Deskripsi Transaksi</label>
+          <input type="text" id="edit-trx-desc" required class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[10px] text-slate-400 block mb-1">Nominal (Rp)</label>
+            <input type="number" id="edit-trx-nominal" required class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400 block mb-1">Tipe Arus Kas</label>
+            <select id="edit-trx-type" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+              <option value="expense">Pengeluaran (-)</option>
+              <option value="income">Pemasukan (+)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400 block mb-1">Kategori</label>
+          <select id="edit-trx-category" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+            <option value="Makanan & Minuman">Makanan & Minuman</option>
+            <option value="Transportasi">Transportasi</option>
+            <option value="Tagihan & Utilitas">Tagihan & Utilitas</option>
+            <option value="Belanja Harian">Belanja Harian</option>
+            <option value="Hiburan & Santai">Hiburan & Santai</option>
+            <option value="Kesehatan">Kesehatan</option>
+            <option value="Keluarga & Transfer">Keluarga & Transfer</option>
+            <option value="Gaji & Pendapatan">Gaji & Pendapatan</option>
+            <option value="Tabungan & Impian">Tabungan & Impian</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-2.5 rounded-xl text-xs transition mt-1">
+          Simpan Perubahan
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SETOR TABUNGAN IMPIAN -->
+  <div id="deposit-goal-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-3 z-50">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-3xl p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 class="font-bold text-xs text-slate-100 flex items-center gap-1.5">
+          <i class="fas fa-piggy-bank text-emerald-400"></i> Setor Tabungan Impian
+        </h3>
+        <button type="button" onclick="closeDepositGoalModal()" class="text-slate-400 hover:text-slate-100"><i class="fas fa-times"></i></button>
+      </div>
+      <form onsubmit="saveGoalDeposit(event)" class="space-y-2.5">
+        <input type="hidden" id="deposit-goal-id">
+        <p id="deposit-goal-label" class="text-[11px] text-slate-300 font-semibold"></p>
+        <div>
+          <label class="text-[10px] text-slate-400 block mb-1">Nominal Setoran (Rp)</label>
+          <input type="number" id="deposit-goal-amount" placeholder="100000" required class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-sm text-white font-mono font-bold focus:outline-none focus:border-emerald-500">
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" onclick="document.getElementById('deposit-goal-amount').value=50000" class="bg-slate-800 hover:bg-slate-700 py-1.5 rounded-xl text-[10px] font-bold text-slate-200">+Rp 50rb</button>
+          <button type="button" onclick="document.getElementById('deposit-goal-amount').value=100000" class="bg-slate-800 hover:bg-slate-700 py-1.5 rounded-xl text-[10px] font-bold text-slate-200">+Rp 100rb</button>
+          <button type="button" onclick="document.getElementById('deposit-goal-amount').value=500000" class="bg-slate-800 hover:bg-slate-700 py-1.5 rounded-xl text-[10px] font-bold text-slate-200">+Rp 500rb</button>
+        </div>
+        <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-2.5 rounded-xl text-xs transition mt-1">
+          Setor Sekarang
+        </button>
+      </form>
+    </div>
+  </div>
+
   <script src="js/auth.js?v=1794461862"></script>
-  <script src="js/app.js?v=1794464406"></script>
+  <script src="js/app.js?v=1797169528"></script>
 <!-- MODULAR-FINAI-START -->
 <script src="js/config-keys.js"></script>
 <script src="js/modules/core-launcher.js"></script>
-<script src="js/modules/m1-ai-parser.js" onerror="console.info('M1 belum dipasang')"></script>
-<script src="js/modules/m2-receipt-items.js" onerror="console.info('M2 belum dipasang')"></script>
-<script src="js/modules/m3-voice-ai.js" onerror="console.info('M3 belum dipasang')"></script>
-<script src="js/modules/m4-data-query.js" onerror="console.info('M4 belum dipasang')"></script>
-<script src="js/modules/m5-anomaly.js" onerror="console.info('M5 belum dipasang')"></script>
-<script src="js/modules/m6-cashflow-sim.js" onerror="console.info('M6 belum dipasang')"></script>
-<script src="js/modules/m7-auto-budget.js" onerror="console.info('M7 belum dipasang')"></script>
-<script src="js/modules/m8-web-search.js" onerror="console.info('M8 belum dipasang')"></script>
-<script src="js/modules/m9-mutation-import.js" onerror="console.info('M9 belum dipasang')"></script>
-<script src="js/modules/m10-portfolio.js" onerror="console.info('M10 belum dipasang')"></script>
-<script src="js/modules/ui-premium.js?v=1797169125"></script>
-<script src="js/modules/m11-council-ai.js"></script>
-<script src="js/modules/m12-link-analyzer.js"></script>
-<script src="js/modules/m13-dream-visualizer.js"></script>
+<script src="js/modules/m1-ai-parser.js" onerror="console.info('M1 nonaktif')"></script>
+<script src="js/modules/m2-receipt-items.js" onerror="console.info('M2 nonaktif')"></script>
+<script src="js/modules/m3-voice-ai.js" onerror="console.info('M3 nonaktif')"></script>
+<script src="js/modules/m4-data-query.js" onerror="console.info('M4 nonaktif')"></script>
+<script src="js/modules/m6-cashflow-sim.js" onerror="console.info('M6 nonaktif')"></script>
+<script src="js/modules/m9-mutation-import.js" onerror="console.info('M9 nonaktif')"></script>
+<script src="js/modules/m10-portfolio.js" onerror="console.info('M10 nonaktif')"></script>
+<script src="js/modules/ui-premium.js?v=1797169528"></script>
 <!-- MODULAR-FINAI-END -->
 </body>
 </html>
