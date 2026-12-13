@@ -166,7 +166,19 @@ async function loadCloudData(uid) {
       const res = fixNegativeBalanceBug(p.transactions || []);
       window.transactions = res.list;
       window.monthlyBudget = p.monthlyBudget || 2000000;
-      if (p.goals) window.goals = p.goals;
+      if (Array.isArray(p.goals)) {
+        window.goals = p.goals;
+        localStorage.setItem('finai_goals_v1', JSON.stringify(p.goals));
+      }
+      if (Array.isArray(p.portfolio)) {
+        localStorage.setItem('finai_portfolio_v1', JSON.stringify(p.portfolio));
+      }
+      if (p.activeWallet) {
+        localStorage.setItem('finai_active_wallet', p.activeWallet);
+      }
+      if (p.paydayDate) {
+        localStorage.setItem('finai_payday_date', String(p.paydayDate));
+      }
       if (res.fixed) saveCloudData();
     } catch (e) {}
   }
@@ -180,10 +192,34 @@ async function loadCloudData(uid) {
       const doc = await db.collection('users').doc(uid).get();
       if (doc.exists) {
         const data = doc.data();
+        let shouldRerender = false;
+
         if (Array.isArray(data.transactions) && window.transactions.length === 0 && data.transactions.length > 0) {
           const res = fixNegativeBalanceBug(data.transactions);
           window.transactions = res.list;
           window.monthlyBudget = data.monthlyBudget || 2000000;
+          shouldRerender = true;
+        }
+        if (Array.isArray(data.goals) && (!window.goals || window.goals.length === 0) && data.goals.length > 0) {
+          window.goals = data.goals;
+          localStorage.setItem('finai_goals_v1', JSON.stringify(data.goals));
+          shouldRerender = true;
+        }
+        const localPort = JSON.parse(localStorage.getItem('finai_portfolio_v1') || '[]');
+        if (Array.isArray(data.portfolio) && localPort.length === 0 && data.portfolio.length > 0) {
+          localStorage.setItem('finai_portfolio_v1', JSON.stringify(data.portfolio));
+          shouldRerender = true;
+        }
+        if (data.activeWallet && !localStorage.getItem('finai_active_wallet')) {
+          localStorage.setItem('finai_active_wallet', data.activeWallet);
+          shouldRerender = true;
+        }
+        if (data.paydayDate && !localStorage.getItem('finai_payday_date')) {
+          localStorage.setItem('finai_payday_date', String(data.paydayDate));
+          shouldRerender = true;
+        }
+
+        if (shouldRerender) {
           saveCloudData();
           if (typeof renderAll === 'function') renderAll();
         }
@@ -195,10 +231,18 @@ async function loadCloudData(uid) {
 function saveCloudData() {
   if (!window.currentAuthUser) return;
   const uid = window.currentAuthUser.uid;
+  let portfolioList = [];
+  try {
+    portfolioList = JSON.parse(localStorage.getItem('finai_portfolio_v1') || '[]');
+  } catch (e) {}
+
   const payload = {
     transactions: window.transactions || [],
     monthlyBudget: window.monthlyBudget || 2000000,
     goals: window.goals || [],
+    portfolio: Array.isArray(portfolioList) ? portfolioList : [],
+    activeWallet: localStorage.getItem('finai_active_wallet') || 'Tunai',
+    paydayDate: parseInt(localStorage.getItem('finai_payday_date') || '1', 10) || 1,
     updatedAt: Date.now()
   };
   localStorage.setItem(`cloud_${uid}`, JSON.stringify(payload));

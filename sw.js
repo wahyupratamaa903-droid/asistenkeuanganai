@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finai-cache-v1797171170';
+const CACHE_NAME = 'finai-cache-v1797171290';
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
