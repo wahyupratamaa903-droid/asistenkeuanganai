@@ -213,9 +213,10 @@
   window.setFinaiBankProvider = function(bankName) {
     selectedBank = String(bankName || 'BCA');
     localStorage.setItem('finai_selected_bank', selectedBank);
+    if (typeof saveCloudData === 'function') saveCloudData();
     renderWalletStrip();
-    const box = document.getElementById('fmod-body') || document.getElementById('fmod-content');
-    if (box && box.querySelector('#m12-manual-wallet')) buildModuleHtml && (box.innerHTML = buildModuleHtml());
+    const box = document.getElementById('fmod-content');
+    if (box && box.querySelector('#m12-manual-wallet')) box.innerHTML = buildModuleHtml();
     if (typeof window.finaiToast === 'function') window.finaiToast(`🏦 Bank utama: ${selectedBank}`);
   };
 
@@ -261,7 +262,7 @@
     id: 'm12-wallet',
     icon: '💳',
     title: 'Multi-Dompet',
-    render: function(container) {
+    renderFn: function(container) {
       const html = buildModuleHtml();
       if (container && typeof container === 'object') {
         container.innerHTML = html;
