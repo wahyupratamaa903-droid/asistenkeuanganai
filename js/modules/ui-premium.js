@@ -1,6 +1,19 @@
 (function() {
   let isPrivacyMode = localStorage.getItem('finai_privacy_mode') === 'true';
 
+  window.openFinaiModules = function() {
+    const launcher = document.getElementById('finai-mod-launcher');
+    if (launcher) {
+      launcher.style.display = 'block';
+      if (typeof window.refreshModuleLauncher === 'function') {
+        window.refreshModuleLauncher();
+      }
+    } else {
+      const legacyBtn = document.getElementById('finai-mod-btn');
+      if (legacyBtn) legacyBtn.click();
+    }
+  };
+
   function injectDynamicDashboardStyles() {
     if (document.getElementById('finai-premium-css')) return;
     const style = document.createElement('style');
@@ -22,111 +35,79 @@
         0% { transform: translateX(-100%); }
         100% { transform: translateX(100%); }
       }
-      @keyframes finaiPulseRing {
-        0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
-        70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
-        100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-      }
 
-      body {
-        background:
-          radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.18), transparent 60%),
-          radial-gradient(ellipse 60% 40% at 90% 20%, rgba(6, 182, 212, 0.08), transparent 55%),
-          #050811 !important;
-        letter-spacing: -0.01em;
-        font-variant-numeric: tabular-nums;
-      }
-
-      /* Container Glassmorphism & Elevation */
-      #main-app > header,
-      #main-app .bg-slate-900,
-      #main-app .bg-slate-900\/70,
-      #main-app .bg-slate-900\/80 {
-        background: linear-gradient(155deg, rgba(17, 25, 44, 0.88), rgba(9, 14, 26, 0.94)) !important;
-        backdrop-filter: blur(18px) saturate(140%) !important;
-        -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
-        border: 1px solid rgba(148, 163, 184, 0.12) !important;
-        box-shadow: 0 16px 38px -12px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+      /* Sembunyikan tombol mengambang lama agar tidak menutupi chat/chips */
+      #finai-mod-btn {
+        display: none !important;
       }
 
       /* Hero Wallet Card Dinamis */
       #finai-hero-card {
-        position: relative;
-        overflow: hidden;
-        border-radius: 18px !important;
-        padding: 14px 16px !important;
-        background: linear-gradient(130deg, rgba(6, 78, 59, 0.65), rgba(15, 23, 42, 0.92), rgba(6, 95, 70, 0.45)) !important;
+        background: linear-gradient(135deg, rgba(6, 78, 59, 0.72), rgba(15, 23, 42, 0.94), rgba(6, 95, 70, 0.48)) !important;
         background-size: 200% 200% !important;
         animation: finaiAuroraShift 9s ease infinite;
         border: 1px solid rgba(52, 211, 153, 0.28) !important;
-        box-shadow: 0 12px 30px -8px rgba(16, 185, 129, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
-        transition: border-color 0.4s ease, box-shadow 0.4s ease, transform 0.2s ease !important;
+        box-shadow: 0 18px 40px -12px rgba(16, 185, 129, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+        transition: border-color 0.4s ease, box-shadow 0.4s ease !important;
       }
       #finai-hero-card::before {
         content: "";
         position: absolute;
-        top: -45%;
-        right: -15%;
-        width: 170px;
-        height: 170px;
+        top: -40%;
+        right: -12%;
+        width: 180px;
+        height: 180px;
         background: radial-gradient(circle, rgba(52, 211, 153, 0.22), transparent 70%);
         pointer-events: none;
       }
       #finai-hero-card.finai-theme-warning {
-        background: linear-gradient(130deg, rgba(120, 53, 15, 0.55), rgba(15, 23, 42, 0.94), rgba(146, 64, 14, 0.4)) !important;
-        border-color: rgba(251, 191, 36, 0.32) !important;
-        box-shadow: 0 12px 30px -8px rgba(245, 158, 11, 0.2) !important;
+        background: linear-gradient(135deg, rgba(120, 53, 15, 0.62), rgba(15, 23, 42, 0.95), rgba(146, 64, 14, 0.45)) !important;
+        border-color: rgba(251, 191, 36, 0.35) !important;
+        box-shadow: 0 18px 40px -12px rgba(245, 158, 11, 0.22) !important;
       }
       #finai-hero-card.finai-theme-critical {
-        background: linear-gradient(130deg, rgba(136, 19, 55, 0.58), rgba(15, 23, 42, 0.94), rgba(159, 18, 57, 0.4)) !important;
-        border-color: rgba(251, 113, 133, 0.35) !important;
-        box-shadow: 0 12px 30px -8px rgba(244, 63, 94, 0.22) !important;
+        background: linear-gradient(135deg, rgba(136, 19, 55, 0.65), rgba(15, 23, 42, 0.95), rgba(159, 18, 57, 0.45)) !important;
+        border-color: rgba(251, 113, 133, 0.38) !important;
+        box-shadow: 0 18px 40px -12px rgba(244, 63, 94, 0.24) !important;
       }
 
       #stat-balance {
-        display: inline-block;
-        font-size: 1.45rem !important;
-        line-height: 1.2 !important;
-        background: linear-gradient(95deg, #ffffff 10%, #a7f3d0 65%, #34d399 100%);
+        background: linear-gradient(95deg, #ffffff 15%, #a7f3d0 70%, #34d399 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
-        font-weight: 900 !important;
-        letter-spacing: -0.025em;
-        font-variant-numeric: tabular-nums;
       }
 
-      /* Tombol Aksi Saldo & Privasi */
+      /* Tombol Edit Saldo & Privasi Sejajar di Kanan Nominal */
       #btn-edit-balance, .finai-eye-btn {
+        margin-top: 0 !important;
         background: rgba(15, 23, 42, 0.72) !important;
         backdrop-filter: blur(8px);
         border: 1px solid rgba(52, 211, 153, 0.32) !important;
         color: #a7f3d0 !important;
-        padding: 5px 11px !important;
+        padding: 5px 10px !important;
         border-radius: 999px !important;
-        font-size: 10.5px !important;
+        font-size: 10px !important;
         font-weight: 700 !important;
         display: inline-flex !important;
         align-items: center;
-        gap: 5px;
+        gap: 4px;
         cursor: pointer;
-        margin-top: 8px !important;
+        white-space: nowrap;
       }
       .finai-eye-btn {
-        margin-left: 6px !important;
         border-color: rgba(148, 163, 184, 0.28) !important;
         color: #cbd5e1 !important;
       }
 
-      /* Bar Kesehatan Arus Kas dengan Shimmer */
+      /* Bar Kesehatan Arus Kas */
       #finai-health-wrap {
         position: relative;
-        margin-top: 11px;
-        background: rgba(9, 13, 24, 0.75);
+        background: rgba(5, 8, 17, 0.72);
         border-radius: 999px;
-        height: 7px;
+        height: 6px;
         width: 100%;
         overflow: hidden;
-        border: 1px solid rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.08);
       }
       #finai-health-bar {
         position: relative;
@@ -141,45 +122,61 @@
         content: "";
         position: absolute;
         inset: 0;
-        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
         animation: finaiShimmer 2.4s infinite;
       }
 
-      /* Filter Periode & Tab Navigasi Dinamis */
-      [id^="period-btn-"], [id^="tab-btn-"] {
-        transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
-        border-radius: 12px !important;
-      }
-      [id^="period-btn-"][class*="emerald"],
-      [id^="tab-btn-"][class*="emerald"] {
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.24), rgba(6, 95, 70, 0.45)) !important;
-        border: 1px solid rgba(52, 211, 153, 0.5) !important;
-        color: #6ee7b7 !important;
-        box-shadow: 0 4px 14px -2px rgba(16, 185, 129, 0.32) !important;
-        transform: translateY(-0.5px);
-      }
-      .finai-tab-enter {
-        animation: finaiTabEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+      /* Bento Sub-Card Pemasukan & Pengeluaran */
+      .finai-metric-card {
+        background: rgba(9, 14, 26, 0.62) !important;
+        border: 1px solid rgba(255, 255, 255, 0.07) !important;
+        border-radius: 16px !important;
+        padding: 9px 11px !important;
       }
 
-      /* Kartu Metrik Pemasukan & Pengeluaran */
-      .finai-metric-card {
-        position: relative;
-        overflow: hidden;
-        background: linear-gradient(160deg, rgba(15, 23, 42, 0.85), rgba(9, 13, 24, 0.95)) !important;
-        border: 1px solid rgba(148, 163, 184, 0.12) !important;
-        border-radius: 14px !important;
-        padding: 9px 10px !important;
-        transition: transform 0.2s ease, border-color 0.25s ease !important;
+      /* Filter Periode Segmented */
+      [id^="period-btn-"] {
+        border-radius: 999px !important;
+        padding: 3px 9px !important;
+        font-size: 9.5px !important;
+        border: 1px solid transparent !important;
       }
-      .finai-metric-card:hover {
-        border-color: rgba(52, 211, 153, 0.28) !important;
+      [id^="period-btn-"][class*="emerald"] {
+        background: rgba(16, 185, 129, 0.25) !important;
+        border-color: rgba(52, 211, 153, 0.45) !important;
+        color: #6ee7b7 !important;
+      }
+
+      /* Bottom Navigation Dock Styling (Tahan terhadap reset className js/app.js) */
+      #finai-bottom-dock [id^="tab-btn-"] {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 3px !important;
+        padding: 6px 2px !important;
+        border-radius: 12px !important;
+        font-size: 10px !important;
+        background: transparent !important;
+        border: 1px solid transparent !important;
+      }
+      #finai-bottom-dock [id^="tab-btn-"] i {
+        font-size: 13px !important;
+      }
+      #finai-bottom-dock [id^="tab-btn-"][class*="emerald"] {
+        background: rgba(16, 185, 129, 0.16) !important;
+        border-color: rgba(52, 211, 153, 0.35) !important;
+        color: #34d399 !important;
+      }
+
+      .finai-tab-enter {
+        animation: finaiTabEnter 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
       }
 
       /* Quick Chips Bar */
       .finai-chip {
         flex-shrink: 0;
-        background: rgba(15, 23, 42, 0.88);
+        background: rgba(15, 23, 42, 0.9);
         border: 1px solid rgba(148, 163, 184, 0.18);
         color: #cbd5e1;
         padding: 5px 10px;
@@ -198,30 +195,15 @@
         background: rgba(6, 78, 59, 0.35);
       }
 
-      /* Animasi Bubble Chat & Baris Tabel */
       #chat-box > div {
         animation: finaiMsgPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
       }
-      #history-table-body tr {
-        transition: background-color 0.18s ease, transform 0.18s ease;
-      }
-      #history-table-body tr:hover {
-        background-color: rgba(16, 185, 129, 0.06) !important;
-      }
 
-      /* Efek Tekan Taktil Universal */
       button {
-        transition: transform 0.14s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease, background-color 0.2s ease !important;
+        transition: transform 0.14s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s ease, border-color 0.2s ease !important;
       }
       button:active {
         transform: scale(0.95) !important;
-      }
-
-      /* Tombol Launcher Modul AI Melayang */
-      #finai-mod-btn {
-        background: linear-gradient(135deg, #10b981, #059669) !important;
-        border: 1px solid rgba(167, 243, 208, 0.55) !important;
-        animation: finaiPulseRing 3s infinite;
       }
 
       /* Mode Privasi Blur */
@@ -241,11 +223,11 @@
         left: 50%;
         transform: translateX(-50%) translateY(-24px);
         z-index: 100020;
-        background: rgba(15, 23, 42, 0.94);
+        background: rgba(15, 23, 42, 0.95);
         backdrop-filter: blur(12px);
         border: 1px solid rgba(52, 211, 153, 0.45);
         color: #ecfdf5;
-        padding: 8px 14px;
+        padding: 7px 14px;
         border-radius: 999px;
         font-size: 11px;
         font-weight: 700;
@@ -272,7 +254,7 @@
     box.textContent = msg;
     box.classList.add('show');
     clearTimeout(box._timer);
-    box._timer = setTimeout(() => box.classList.remove('show'), 2200);
+    box._timer = setTimeout(() => box.classList.remove('show'), 2100);
   };
 
   function parseRupiahDisplay(text) {
@@ -292,11 +274,10 @@
       return;
     }
 
-    const duration = 420;
+    const duration = 400;
     const startTime = performance.now();
     function tick(now) {
-      const elapsed = now - startTime;
-      const progress = Math.min(1, elapsed / duration);
+      const progress = Math.min(1, (now - startTime) / duration);
       const eased = 1 - Math.pow(1 - progress, 3);
       const current = Math.round(prevVal + (targetVal - prevVal) * eased);
       el.textContent = (current < 0 ? '-Rp ' : 'Rp ') + Math.abs(current).toLocaleString('id-ID');
@@ -309,115 +290,68 @@
     requestAnimationFrame(tick);
   }
 
-  function upgradeLayoutStructure() {
-    const balEl = document.getElementById('stat-balance');
-    if (balEl) {
-      const card = balEl.closest('.rounded-xl');
-      if (card && !card.id) {
-        card.id = 'finai-hero-card';
-      }
-    }
-
-    // Upgrade Kartu Pemasukan & Pengeluaran
-    const incEl = document.getElementById('stat-income');
-    const expEl = document.getElementById('stat-expense');
-    if (incEl && incEl.parentElement && !incEl.parentElement.classList.contains('finai-metric-card')) {
-      incEl.parentElement.classList.add('finai-metric-card');
-      const lbl = incEl.parentElement.querySelector('span:first-child');
-      if (lbl) lbl.innerHTML = '<i class="fas fa-arrow-trend-up text-emerald-400 mr-1"></i> Pemasukan';
-    }
-    if (expEl && expEl.parentElement && !expEl.parentElement.classList.contains('finai-metric-card')) {
-      expEl.parentElement.classList.add('finai-metric-card');
-      const lbl = expEl.parentElement.querySelector('span:first-child');
-      if (lbl) lbl.innerHTML = '<i class="fas fa-arrow-trend-down text-rose-400 mr-1"></i> Pengeluaran';
-    }
-
-    // Badge Status Dinamis di Header
-    const nameEl = document.getElementById('user-display-name');
-    if (nameEl && !document.getElementById('finai-live-badge')) {
-      const badge = document.createElement('span');
-      badge.id = 'finai-live-badge';
-      badge.style.cssText = 'margin-left:6px;font-size:9px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.35);color:#34d399;vertical-align:middle;';
-      badge.textContent = '● LIVE';
-      nameEl.appendChild(badge);
-    }
-
-    // Quick-Action Chips di atas form input chat
-    const chatForm = document.querySelector('#tab-chat form');
-    if (chatForm && !document.getElementById('finai-quick-chips')) {
-      const chipsWrap = document.createElement('div');
-      chipsWrap.id = 'finai-quick-chips';
-      chipsWrap.className = 'flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1';
-      const presets = [
-        { label: '🍜 Makan', fill: 'makan ' },
-        { label: '⛽ Bensin', fill: 'bensin ' },
-        { label: '☕ Kopi', fill: 'kopi ' },
-        { label: '🛒 Belanja', fill: 'belanja ' },
-        { label: '💵 Masuk', fill: 'pemasukan ' },
-        { label: '🧩 Modul AI', action: 'modules' }
-      ];
-      chipsWrap.innerHTML = presets.map((p, idx) =>
-        `<button type="button" class="finai-chip" data-chip-idx="${idx}">${p.label}</button>`
-      ).join('');
-      chipsWrap.querySelectorAll('button').forEach((btn, idx) => {
-        btn.onclick = () => {
-          const item = presets[idx];
-          if (item.action === 'modules') {
-            const modBtn = document.getElementById('finai-mod-btn');
-            if (modBtn) modBtn.click();
-            return;
-          }
-          const inp = document.getElementById('chat-input');
-          if (inp) {
-            inp.value = item.fill;
-            inp.focus();
-          }
-        };
-      });
-      chatForm.parentElement.insertBefore(chipsWrap, chatForm);
-    }
-  }
-
-  function enhanceBalanceCard() {
-    const balEl = document.getElementById('stat-balance');
-    if (!balEl || document.getElementById('finai-eye-toggle')) return;
-
-    const eyeBtn = document.createElement('button');
-    eyeBtn.id = 'finai-eye-toggle';
-    eyeBtn.type = 'button';
-    eyeBtn.className = 'finai-eye-btn';
-    eyeBtn.innerHTML = isPrivacyMode ? '🙈 Tampilkan' : '👁️ Privasi';
-    eyeBtn.onclick = () => {
-      isPrivacyMode = !isPrivacyMode;
-      localStorage.setItem('finai_privacy_mode', isPrivacyMode);
-      document.body.classList.toggle('finai-privacy-active', isPrivacyMode);
-      eyeBtn.innerHTML = isPrivacyMode ? '🙈 Tampilkan' : '👁️ Privasi';
-      window.finaiToast(isPrivacyMode ? '🔒 Mode Privasi Aktif' : '👁️ Nominal Ditampilkan');
-    };
-
+  function syncBalanceActions() {
+    const actionsBox = document.getElementById('finai-balance-actions');
     const editBtn = document.getElementById('btn-edit-balance');
-    if (editBtn) {
-      editBtn.insertAdjacentElement('afterend', eyeBtn);
-    } else {
-      balEl.parentElement.appendChild(eyeBtn);
+    if (actionsBox && editBtn && editBtn.parentElement !== actionsBox) {
+      editBtn.innerHTML = '✏️ Edit Saldo';
+      actionsBox.prepend(editBtn);
     }
 
-    const healthContainer = document.createElement('div');
-    healthContainer.innerHTML = `
-      <div id="finai-health-wrap"><div id="finai-health-bar"></div></div>
-      <div id="finai-health-label" style="font-size:10px;color:#94a3b8;margin-top:5px;display:flex;justify-content:space-between;align-items:center;">
-        <span>Kesehatan Arus Kas</span>
-        <span id="finai-health-pct" style="color:#34d399;font-weight:700;">100% Aman</span>
-      </div>
-    `;
-    balEl.parentElement.appendChild(healthContainer);
+    if (actionsBox && !document.getElementById('finai-eye-toggle')) {
+      const eyeBtn = document.createElement('button');
+      eyeBtn.id = 'finai-eye-toggle';
+      eyeBtn.type = 'button';
+      eyeBtn.className = 'finai-eye-btn';
+      eyeBtn.innerHTML = isPrivacyMode ? '🙈' : '👁️';
+      eyeBtn.title = 'Sensor Saldo';
+      eyeBtn.onclick = () => {
+        isPrivacyMode = !isPrivacyMode;
+        localStorage.setItem('finai_privacy_mode', isPrivacyMode);
+        document.body.classList.toggle('finai-privacy-active', isPrivacyMode);
+        eyeBtn.innerHTML = isPrivacyMode ? '🙈' : '👁️';
+        window.finaiToast(isPrivacyMode ? '🔒 Mode Privasi Aktif' : '👁️ Nominal Ditampilkan');
+      };
+      actionsBox.appendChild(eyeBtn);
+    }
 
     if (isPrivacyMode) document.body.classList.add('finai-privacy-active');
   }
 
+  function renderQuickChips() {
+    const chipsWrap = document.getElementById('finai-quick-chips');
+    if (!chipsWrap || chipsWrap.children.length > 0) return;
+    const presets = [
+      { label: '🍜 Makan', fill: 'makan ' },
+      { label: '⛽ Bensin', fill: 'bensin ' },
+      { label: '☕ Kopi', fill: 'kopi ' },
+      { label: '🛒 Belanja', fill: 'belanja ' },
+      { label: '💵 Pemasukan', fill: 'pemasukan ' },
+      { label: '📊 Cek Audit', action: 'audit' }
+    ];
+    chipsWrap.innerHTML = presets.map((p, idx) =>
+      `<button type="button" class="finai-chip" data-chip-idx="${idx}">${p.label}</button>`
+    ).join('');
+    chipsWrap.querySelectorAll('button').forEach((btn, idx) => {
+      btn.onclick = () => {
+        const item = presets[idx];
+        if (item.action === 'audit') {
+          if (typeof window.switchTab === 'function') window.switchTab('charts');
+          if (typeof window.requestAiAudit === 'function') window.requestAiAudit();
+          return;
+        }
+        const inp = document.getElementById('chat-input');
+        if (inp) {
+          inp.value = item.fill;
+          inp.focus();
+        }
+      };
+    });
+  }
+
   function updateDynamicState() {
-    upgradeLayoutStructure();
-    enhanceBalanceCard();
+    syncBalanceActions();
+    renderQuickChips();
 
     const balEl = document.getElementById('stat-balance');
     const incEl = document.getElementById('stat-income');
@@ -429,11 +363,21 @@
 
     const bar = document.getElementById('finai-health-bar');
     const pctEl = document.getElementById('finai-health-pct');
+    const countEl = document.getElementById('finai-trx-count');
     const heroCard = document.getElementById('finai-hero-card');
+
+    const list = typeof window.getFilteredTransactions === 'function'
+      ? window.getFilteredTransactions()
+      : (window.transactions || []);
+
+    if (countEl) {
+      countEl.textContent = `${list.length} transaksi tercatat`;
+    }
+
     if (!bar || !pctEl) return;
 
     let inc = 0, exp = 0;
-    (window.transactions || []).forEach(t => {
+    list.forEach(t => {
       if (t.type === 'income') inc += t.nominal;
       else exp += t.nominal;
     });
@@ -493,7 +437,7 @@
       const wrappedPeriod = function(period) {
         origPeriod.apply(this, arguments);
         const labels = { today: 'Hari Ini', week: 'Minggu Ini', month: 'Bulan Ini', all: 'Semua Waktu' };
-        window.finaiToast('📅 Filter: ' + (labels[period] || period));
+        window.finaiToast('📅 Periode: ' + (labels[period] || period));
       };
       wrappedPeriod.__finaiDyn = true;
       window.setPeriod = wrappedPeriod;
@@ -504,6 +448,6 @@
     injectDynamicDashboardStyles();
     hookCoreLifecycle();
     updateDynamicState();
-    setTimeout(updateDynamicState, 350);
+    setTimeout(updateDynamicState, 300);
   });
 })();
